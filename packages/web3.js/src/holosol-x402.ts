@@ -367,6 +367,11 @@ export function createHolosolX402Fetch(
       }
     }
 
+    const sessionHeader = response.headers.get('x-holosol-session');
+    if (sessionHeader && sessionHeader.trim().length > 0) {
+      sessionToken = sessionHeader.trim();
+    }
+
     const paymentResponseHeader = response.headers.get(
       HOLOSOL_PAYMENT_RESPONSE_HEADER,
     );
@@ -383,7 +388,9 @@ export function createHolosolX402Fetch(
       if (onPaymentResponse) {
         const execUs = Number(response.headers.get('x-holosol-exec-us') ?? '0');
         const actualCredits = Number(
-          response.headers.get('x-holosol-actual-credits') ?? '0',
+          response.headers.get('x-holosol-credits-charged') ??
+            response.headers.get('x-holosol-actual-credits') ??
+            '0',
         );
         const remainingRaw = response.headers.get(
           'x-holosol-credits-remaining',

@@ -23,8 +23,29 @@ const x402Fetch = createHolosolX402Fetch({payHandler, appId: 'my-dapp'});
 ```
 
 - Automatically handles HTTP `402` + `PAYMENT-REQUIRED` (x402 v2), preferring `0 SOL` gas facilitators (`PayAI`, `Kobaru`, `Ultravioleta`) via `extra.feePayer`.
-- Retries with `PAYMENT-SIGNATURE` and caches `sessionToken` from `PAYMENT-RESPONSE` (`Authorization: Bearer <token>`) for zero-sign subsequent requests.
+- Retries with `PAYMENT-SIGNATURE` and caches `sessionToken` from `PAYMENT-RESPONSE` or `X-Holosol-Session` (`Authorization: Bearer <token>`) for zero-sign subsequent requests.
 - Strictly opt-in: omitting `ConnectionConfig.x402` leaves stock `Connection` fetch behavior untouched.
+
+### Zero-Fork / Zero-SDK Drop-In Options (Stock `@solana/web3.js`)
+
+```bash
+# 1. Zero-SDK plain URL (mint via POST https://holosol.xyz/x402/claim, then pass directly to stock Connection):
+curl -sS -X POST https://holosol.xyz/x402/claim \
+  -H 'Content-Type: application/json' \
+  -d '{"chain":"solana","txSig":"<confirmed_tx_sig>"}'
+# -> new Connection('https://holosol.xyz/s/<token>')
+
+# 2. Local x402 RPC bridge (Node 20+, zero npm install; exposes http://127.0.0.1:8899):
+curl -fsSL https://holosol.xyz/proxy.mjs | node --input-type=module
+
+# 3. Hosted zero-dep fetch drop-in for Node 20+ / Bun:
+curl -fsSL https://holosol.xyz/fetch.mjs -o holosol-fetch.mjs
+```
+
+### Live Verification: Holosol Pulse & HX402
+
+- **Live Telemetry & Honest PMF**: [https://holosol.xyz/pulse](https://holosol.xyz/pulse) (`GET https://holosol.xyz/pulse/api/snapshot`)
+- **HX402 Token-2022 Genesis Mint**: `CbVwNM5WuBhrGbZTc1Yfxy8Ec2r85trYznuZe4uJb24D` (`curl -sS https://holosol.xyz/api/x402/t22/CbVwNM5WuBhrGbZTc1Yfxy8Ec2r85trYznuZe4uJb24D`)
 
 ---
 
