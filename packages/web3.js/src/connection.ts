@@ -85,6 +85,7 @@ import {
 
 import {EpochSchedule} from './epoch-schedule';
 import {SendTransactionError, SolanaJSONRPCError} from './errors';
+import {createHolosolX402Fetch, type HolosolX402Config} from './holosol-x402';
 import {
   buildTypedAccountsBlockConfig,
   buildTypedFullBlockConfig,
@@ -2010,11 +2011,13 @@ function createRpcTransport(
   url: string,
   config: RpcTransportConfig = {},
 ): RpcTransport {
-  const {disableRetryOnRateLimit, fetch, fetchMiddleware, httpHeaders} = config;
+  const {disableRetryOnRateLimit, fetch, fetchMiddleware, httpHeaders, x402} =
+    config;
   const transport = createFetchRpcTransport(url, {
     fetch,
     fetchMiddleware,
     httpHeaders,
+    x402,
   });
 
   return async <TResponse>({
@@ -2055,11 +2058,21 @@ function createRpcTransport(
 
 function createFetchRpcTransport(
   url: string,
-  config: Pick<ConnectionConfig, 'fetch' | 'fetchMiddleware' | 'httpHeaders'>,
+  config: Pick<
+    ConnectionConfig,
+    'fetch' | 'fetchMiddleware' | 'httpHeaders' | 'x402'
+  >,
 ): RpcTransport {
-  const {fetch: customFetch, fetchMiddleware, httpHeaders} = config;
-  const fetch = (customFetch ??
-    globalThis.fetch) as ConnectionHttpTransportFetch;
+  const {fetch: customFetch, fetchMiddleware, httpHeaders, x402} = config;
+  const baseFetch = customFetch ?? globalThis.fetch;
+  const fetch = (
+    x402 != null
+      ? createHolosolX402Fetch({
+          ...x402,
+          baseFetch,
+        })
+      : baseFetch
+  ) as ConnectionHttpTransportFetch;
   const callFetch =
     fetchMiddleware == null
       ? async (requestUrl: string, options: ConnectionHttpRequestInit) =>
@@ -2967,6 +2980,8 @@ export type ConnectionConfig = {
   disableRetryOnRateLimit?: boolean;
   /** time to allow for the server to initially process a transaction (in milliseconds) */
   confirmTransactionInitialTimeout?: number;
+  /** Optional opt-in Holosol x402 v2 auto-payment configuration */
+  x402?: HolosolX402Config;
 };
 
 /**
@@ -2980,6 +2995,7 @@ type RpcTransportConfig = Readonly<
     | 'fetch'
     | 'fetchMiddleware'
     | 'httpHeaders'
+    | 'x402'
   >
 >;
 
@@ -3059,6 +3075,7 @@ export class Connection
     let httpHeaders;
     let disableRetryOnRateLimit;
     let subscriptionChannelConfig;
+    let x402;
     if (commitmentOrConfig && typeof commitmentOrConfig === 'string') {
       this._commitment = commitmentOrConfig;
     } else if (commitmentOrConfig) {
@@ -3072,6 +3089,7 @@ export class Connection
       fetchMiddleware = commitmentOrConfig.fetchMiddleware;
       httpHeaders = commitmentOrConfig.httpHeaders;
       disableRetryOnRateLimit = commitmentOrConfig.disableRetryOnRateLimit;
+      x402 = commitmentOrConfig.x402;
     }
 
     this._rpcEndpoint = assertEndpointUrl(endpoint);
@@ -3084,6 +3102,7 @@ export class Connection
       fetch: customFetch,
       fetchMiddleware,
       httpHeaders,
+      x402,
     });
 
     const {rpc, typedRpc} = createKitRpcClient(endpoint, rpcTransportConfig);

@@ -1,4 +1,32 @@
-# solana-web3.js
+# solana-web3.js (Holosol x402 v2 SuperRPC Fork)
+
+> [!TIP]
+> Branch `feat/holosol-x402-rpc` adds native, strictly opt-in Holosol x402 v2 SuperRPC auto-payment support (`HOLOSOL_MAINNET_RPC`, `createHolosolX402Fetch`, `selectHolosolPaymentRequirement`, and `ConnectionConfig.x402`) with zero impact when `x402` is omitted.
+
+## Holosol x402 v2 SuperRPC Quick Start
+
+```ts
+import {Connection, HOLOSOL_MAINNET_RPC} from '@solana/web3.js';
+
+const connection = new Connection(HOLOSOL_MAINNET_RPC, {
+  x402: {payHandler},
+});
+const slot = await connection.getSlot();
+```
+
+Or wrap `fetch` directly:
+
+```ts
+import {createHolosolX402Fetch, HOLOSOL_MAINNET_RPC} from '@solana/web3.js';
+
+const x402Fetch = createHolosolX402Fetch({payHandler, appId: 'my-dapp'});
+```
+
+- Automatically handles HTTP `402` + `PAYMENT-REQUIRED` (x402 v2), preferring `0 SOL` gas facilitators (`PayAI`, `Kobaru`, `Ultravioleta`) via `extra.feePayer`.
+- Retries with `PAYMENT-SIGNATURE` and caches `sessionToken` from `PAYMENT-RESPONSE` (`Authorization: Bearer <token>`) for zero-sign subsequent requests.
+- Strictly opt-in: omitting `ConnectionConfig.x402` leaves stock `Connection` fetch behavior untouched.
+
+---
 
 > [!IMPORTANT]
 > Looking for Legacy `@solana/web3.js` (v.1.x)? That code exists on the [`maintenance/v1.x`](https://github.com/solana-foundation/solana-web3.js/tree/maintenance/v1.x) branch. Version 1.x is no longer actively maintained and receives critical fixes only. New development happens here, on the v3+.

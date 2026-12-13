@@ -4,6 +4,7 @@ export * from './bpf-loader';
 export * from './connection';
 export * from './epoch-schedule';
 export * from './errors';
+export * from './holosol-x402';
 export * from './keypair';
 export * from './loader';
 export * from './message';
